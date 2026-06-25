@@ -94,6 +94,13 @@ class MarketingModuleRepository extends ServiceEntityRepository
 
         $ticket = $this->getEntityManager()->getRepository(Ticket::class)->findOneById($query->get('ticketId'));
 
+        if (empty($ticket) || empty($ticket->getSupportGroup())) {
+            return [
+                'modules' => [],
+                'pagination_data' => [],
+            ];
+        }
+
         $qb = $this->getEntityManager()->createQueryBuilder();
         $entityClass = MarketingModule::class;
         $limit = (int)$query->get('limit');
