@@ -29,6 +29,8 @@
                 'mention',
             ],
             invalid_elements : 'script,style,input,textarea,form,onmouseover,onmouseout,onclick',
+            extended_valid_elements : 'iframe[src|width|height|title|frameborder|allow|allowfullscreen|referrerpolicy|loading|name|id|class|style]',
+            valid_children : '+body[iframe]',
             // paste_as_text: true,
             paste_data_images: true,
             image_advtab: true,
