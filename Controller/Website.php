@@ -281,7 +281,7 @@ class Website extends AbstractController
             $this->noResultFound();
         }
 
-        $article->setContent($article->getContent());
+        $article->setContent($this->normalizeYouTubeEmbeds($article->getContent(), $request));
         $article->setViewed((int) $article->getViewed() + 1);
 
         // Log article view
@@ -338,6 +338,35 @@ class Website extends AbstractController
             'search'   => $searchQuery,
             'articles' => $articleCollection,
         ]);
+    }
+
+    private function normalizeYouTubeEmbeds(?string $content, Request $request): string
+    {
+        if (empty($content) || false === stripos($content, '<iframe')) {
+            return (string) $content;
+        }
+
+        return preg_replace_callback('/<iframe\b[^>]*\bsrc=(["\'])([^"\']*(?:youtube(?:-nocookie)?\.com)\/embed\/[^"\']*)\1[^>]*>/i', function (array $matches) use ($request) {
+            $iframe = $matches[0];
+            $src = html_entity_decode($matches[2], ENT_QUOTES, 'UTF-8');
+            $normalizedSrc = $this->addYouTubeOriginParameter($src, $request->getSchemeAndHttpHost());
+
+            $iframe = preg_replace('/\sreferrerpolicy=(["\']).*?\1/i', '', $iframe);
+            $iframe = preg_replace('/\ssrc=(["\']).*?\1/i', ' src="' . htmlspecialchars($normalizedSrc, ENT_QUOTES, 'UTF-8') . '"', $iframe, 1);
+
+            return rtrim(substr($iframe, 0, -1)) . ' referrerpolicy="strict-origin-when-cross-origin">';
+        }, $content);
+    }
+
+    private function addYouTubeOriginParameter(string $src, string $origin): string
+    {
+        if (false !== stripos($src, 'origin=')) {
+            return $src;
+        }
+
+        $separator = false === strpos($src, '?') ? '?' : '&';
+
+        return $src . $separator . 'origin=' . rawurlencode($origin);
     }
 
     public function viewTaggedResources(Request $request)
